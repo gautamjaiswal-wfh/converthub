@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Convert Hub</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Poppins', sans-serif;
+  background: linear-gradient(135deg, #0f172a, #020617);
+  color: white;
+}
+
+/* HEADER */
+header {
+  display: flex;
+  justify-content: space-between;
+  padding: 20px 40px;
+  background: rgba(255,255,255,0.05);
+  backdrop-filter: blur(10px);
+}
+
+.logo {
+  font-size: 22px;
+  font-weight: bold;
+  color: #38bdf8;
+}
+
+nav a {
+  margin-left: 20px;
+  text-decoration: none;
+  color: white;
+}
+
+/* HERO */
+.hero {
+  text-align: center;
+  padding: 60px 20px;
+}
+
+.hero h1 {
+  font-size: 40px;
+}
+
+.hero p {
+  color: #94a3b8;
+  margin-top: 10px;
+}
+
+/* TOOL CARDS */
+.tools {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  margin-top: 40px;
+}
+
+.card {
+  background: rgba(255,255,255,0.05);
+  backdrop-filter: blur(10px);
+  padding: 25px;
+  border-radius: 15px;
+  width: 200px;
+  text-align: center;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.card:hover {
+  transform: translateY(-8px);
+  background: rgba(56,189,248,0.2);
+}
+
+/* DROP ZONE */
+.drop-zone {
+  margin: 40px auto;
+  width: 60%;
+  border: 2px dashed #38bdf8;
+  padding: 40px;
+  text-align: center;
+  border-radius: 12px;
+  transition: 0.3s;
+}
+
+.drop-zone.dragover {
+  background: rgba(56,189,248,0.2);
+}
+
+.preview img {
+  width: 80px;
+  margin: 10px;
+  border-radius: 6px;
+}
+
+/* BUTTON */
+button {
+  padding: 12px 25px;
+  background: #38bdf8;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  margin-top: 15px;
+  transition: 0.3s;
+}
+
+button:hover {
+  background: #0ea5e9;
+}
+
+/* LOADER */
+.loader {
+  display: none;
+  margin-top: 15px;
+}
+
+/* FOOTER */
+footer {
+  text-align: center;
+  margin-top: 80px;
+  padding: 20px;
+  background: rgba(255,255,255,0.05);
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">Convert Hub</div>
+  <nav>
+    <a href="#">Home</a>
+    <a href="#">Tools</a>
+    <a href="#">About</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <h1>All-in-One File Converter</h1>
+  <p>Fast. Simple. Free.</p>
+</section>
+
+<div class="tools">
+  <div class="card" onclick="setMode('jpg2pdf')">JPG → PDF</div>
+  <div class="card" onclick="setMode('pdf2jpg')">PDF → JPG</div>
+</div>
+
+<div class="drop-zone" id="dropZone">
+  Drag & Drop Files Here<br>
+  <button onclick="fileInput.click()">Choose Files</button>
+  <input type="file" id="fileInput" hidden multiple>
+</div>
+
+<div class="preview" id="preview" style="text-align:center;"></div>
+
+<div style="text-align:center;">
+  <button onclick="processFile()">Convert</button>
+  <div class="loader" id="loader">⏳ Processing...</div>
+</div>
+
+<footer>
+  Founder Gautam Jaiswal | CEO Kartik Jaiswal
+</footer>
+
+<script>
+let mode = "jpg2pdf";
+const dropZone = document.getElementById("dropZone");
+const fileInput = document.getElementById("fileInput");
+const preview = document.getElementById("preview");
+
+function setMode(m) {
+  mode = m;
+  alert("Mode: " + m);
+}
+
+/* DRAG & DROP */
+dropZone.addEventListener("dragover", e => {
+  e.preventDefault();
+  dropZone.classList.add("dragover");
+});
+
+dropZone.addEventListener("dragleave", () => {
+  dropZone.classList.remove("dragover");
+});
+
+dropZone.addEventListener("drop", e => {
+  e.preventDefault();
+  dropZone.classList.remove("dragover");
+  fileInput.files = e.dataTransfer.files;
+  showPreview();
+});
+
+fileInput.addEventListener("change", showPreview);
+
+/* PREVIEW */
+function showPreview() {
+  preview.innerHTML = "";
+  [...fileInput.files].forEach(file => {
+    if (file.type.startsWith("image")) {
+      const img = document.createElement("img");
+      img.src = URL.createObjectURL(file);
+      preview.appendChild(img);
+    }
+  });
+}
+
+/* PROCESS */
+async function processFile() {
+  document.getElementById("loader").style.display = "block";
+
+  if (mode === "jpg2pdf") {
+    await jpgToPdf();
+  } else {
+    await pdfToJpg();
+  }
+
+  document.getElementById("loader").style.display = "none";
+}
+
+/* JPG → PDF */
+async function jpgToPdf() {
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF();
+
+  for (let i = 0; i < fileInput.files.length; i++) {
+    const reader = new FileReader();
+
+    await new Promise(resolve => {
+      reader.onload = e => {
+        if (i > 0) pdf.addPage();
+        pdf.addImage(e.target.result, 'JPEG', 10, 10, 180, 160);
+        resolve();
+      };
+      reader.readAsDataURL(fileInput.files[i]);
+    });
+  }
+
+  pdf.save("convert-hub.pdf");
+}
+
+/* PDF → JPG */
+async function pdfToJpg() {
+  const file = fileInput.files[0];
+  const pdf = await pdfjsLib.getDocument(URL.createObjectURL(file)).promise;
+
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const page = await pdf.getPage(i);
+    const viewport = page.getViewport({ scale: 2 });
+
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d");
+
+    canvas.height = viewport.height;
+    canvas.width = viewport.width;
+
+    await page.render({ canvasContext: context, viewport }).promise;
+
+    const link = document.createElement("a");
+    link.href = canvas.toDataURL("image/jpeg");
+    link.download = "page-" + i + ".jpg";
+    link.click();
+  }
+}
+</script>
+
+</body>
+</html>
